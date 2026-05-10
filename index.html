@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排七計算機 PRO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --card: #1a1a28;
+            --border: #2a2a42;
+            --accent: #e8c840;
+            --accent2: #f0a020;
+            --red: #e84040;
+            --text: #e8e8f0;
+            --muted: #7070a0;
+            /* 新增字體縮放變數 */
+            --font-scale: 1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        /* 應用字體縮放至整個 body */
+        body { 
+            background: var(--bg); 
+            color: var(--text); 
+            font-family: 'Noto Serif TC', serif; 
+            min-height: 100vh; 
+            overflow-x: hidden;
+            font-size: calc(16px * var(--font-scale)); 
+        }                
+        
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(232,200,64,0.01) 40px, rgba(232,200,64,0.01) 41px);
+            pointer-events: none; z-index: -1;
+        }
+        .container { position: relative; z-index: 10; max-width: 800px; margin: 0 auto; padding: 24px 16px 60px; }
+        header { text-align: center; padding: 20px 0 30px; }
+        h1 {
+            font-weight: 900; font-size: clamp(32px, 8vw, 54px); letter-spacing: 0.15em;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* 新增字體控制器的樣式 */
+        .font-control-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .font-control-card label { font-size: 12px; color: var(--accent); font-weight: 700; white-space: nowrap; }
+        .font-slider { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+        .guide-box { background: rgba(232, 200, 64, 0.05); border: 1px dashed var(--border); border-radius: 12px; padding: 16px; margin-bottom: 24px; }
+        .guide-title { font-size: 13px; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+        .guide-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .guide-item { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+        .guide-num { width: 18px; height: 18px; background: var(--border); color: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron'; font-size: 10px; }
+        .section-title { font-size: 11px; letter-spacing: 0.2em; color: var(--accent); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; }
+        .section-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--border), transparent); }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .setup-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+        .count-row { display: flex; align-items: center; gap: 12px; }
+        .count-label { font-size: 15px; font-weight: 700; flex: 1; }
+        .count-stepper { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .step-btn { background: var(--surface); border: none; color: var(--accent); width: 45px; height: 45px; cursor: pointer; font-size: 20px; transition: background 0.2s; }
+        .step-btn:active { background: var(--border); }
+        .step-btn:disabled { color: var(--border); cursor: not-allowed; }
+        .count-display { font-family: 'Orbitron'; width: 40px; text-align: center; color: var(--accent); font-weight: 700; }
+        .names-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+        .name-input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 10px; width: 100%; outline: none; font-size: inherit; }
+        .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .player-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; }
+        .player-card.winner { border-color: var(--accent); background: rgba(232,200,64,0.05); }
+        .player-card.over50 { border-color: var(--red); }
+        .score-input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: 'Orbitron'; font-size: 1.2em; width: 100%; text-align: center; padding: 8px; margin-top: 8px; }
+        .primary-btn { width: 100%; padding: 18px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 8px; color: #000; font-weight: 900; letter-spacing: 2px; cursor: pointer; box-shadow: 0 4px 15px rgba(232,200,64,0.2); font-size: 1.1em; }
+        .primary-btn:active { transform: scale(0.98); }
+        .win-option-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+        .switch { position: relative; width: 50px; height: 26px; cursor: pointer; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--surface); border: 1px solid var(--border); transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: var(--muted); transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: rgba(232,200,64,0.3); border-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(24px); background-color: var(--accent); }
+        .error-msg { background: rgba(232, 64, 64, 0.15); border: 1px solid var(--red); border-radius: 8px; color: #ff8080; font-size: 13px; text-align: center; padding: 12px; margin-bottom: 15px; display: none; }
+        .payment-table { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-top: 16px; }
+        .payment-row { display: grid; grid-template-columns: 1fr auto auto; padding: 12px 20px; border-bottom: 1px solid var(--border); align-items: center; gap: 10px; }
+        .pay-amount { font-family: 'Orbitron'; font-weight: 700; color: var(--red); text-align: right; }
+        .pay-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); }
+        .total-row { display: flex; justify-content: space-between; padding: 16px 20px; background: rgba(232,200,64,0.1); }
+        .ghost-btn { width: 100%; padding: 12px; background: transparent; border: 1px solid var(--border); color: var(--muted); margin-top: 10px; border-radius: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>排 七</h1>
+            <p style="text-align:center; font-size:12px; color:var(--muted); letter-spacing: 3px;">AUTOMATIC CALCULATOR</p>
+        </header>
+
+        <div class="font-control-card">
+            <label>A−</label>
+            <input type="range" class="font-slider" id="fontSlider" min="0.8" max="1.5" step="0.05" value="1" oninput="updateFontSize(this.value)">
+            <label>A+</label>
+        </div>
+
+        <div class="screen active" id="screenSetup">
+            <div class="guide-box">
+                <div class="guide-title">📖 使用指南</div>
+                <div class="guide-list">
+                    <div class="guide-item"><span class="guide-num">1</span> 修改人數</div>
+                    <div class="guide-item"><span class="guide-num">2</span> 輸入玩家姓名</div>
+                    <div class="guide-item"><span class="guide-num">3</span> 輸入玩家點數</div>
+                    <div class="guide-item"><span class="guide-num">4</span> 計算結果</div>
+                </div>
+            </div>
+
+            <div class="section-title">玩家設定</div>
+            <div class="setup-card">
+                <div class="count-row">
+                    <span class="count-label">遊玩人數</span>
+                    <div class="count-stepper">
+                        <button type="button" class="step-btn" id="btnMinus" onclick="changeCount(-1)">−</button>
+                        <div class="count-display" id="countDisplay">7</div>
+                        <button type="button" class="step-btn" id="btnPlus" onclick="changeCount(1)">+</button>
+                    </div>
+                </div>
+                <div class="names-grid" id="namesGrid"></div>
+            </div>
+            <button type="button" class="primary-btn" onclick="goToGame()">進入遊戲</button>
+        </div>
+
+        <div class="screen" id="screenGame">
+            <div class="section-title">點數輸入</div>
+            <div class="players-grid" id="playersGrid"></div>
+
+            <div class="win-option-card">
+                <div>
+                    <div style="font-weight: 700;">特殊結尾</div>
+                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">若贏家 0 點自動判定為「脫手 (×2)」</div>
+                </div>
+                <label class="toggle-container">
+                    <span style="font-size:14px; font-weight: 700; color: var(--accent); margin-right:10px;">尾之七 (×7)</span>
+                    <div class="switch">
+                        <input type="checkbox" id="checkSeven">
+                        <span class="slider"></span>
+                    </div>
+                </label>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+            <button type="button" class="primary-btn" onclick="calculate()">計算本局結算</button>
+
+            <div id="results" style="display:none; margin-top:24px;">
+                <div class="section-title">計算結果</div>
+                <div id="resultSummary" style="text-align:center; margin-bottom:16px; background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid rgba(232,200,64,0.2);"></div>
+                <div class="payment-table" id="paymentTable"></div>
+                <button type="button" class="ghost-btn" onclick="resetRound()">下一局</button>
+                <button type="button" class="ghost-btn" onclick="goBack()">重新設定玩家</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化變數
+        let playerCount = 7;
+        let playerNames = [];
+
+        // 新增字體縮放函數
+        function updateFontSize(val) {
+            document.documentElement.style.setProperty('--font-scale', val);
+        }
+
+        window.onload = function() {
+            renderNameInputs();
+        };
+
+        function renderNameInputs() {
+            const grid = document.getElementById('namesGrid');
+            if(!grid) return;
+            grid.innerHTML = '';
+            for (let i = 0; i < playerCount; i++) {
+                const div = document.createElement('div');
+                div.innerHTML = `<input class="name-input" id="name-${i}" placeholder="玩家 ${i+1}" value="${playerNames[i] || ''}">`;
+                grid.appendChild(div);
+            }
+        }
+
+        function changeCount(delta) {
+            for (let i = 0; i < playerCount; i++) {
+                const el = document.getElementById(`name-${i}`);
+                if (el) playerNames[i] = el.value;
+            }
+            playerCount = Math.max(2, Math.min(10, playerCount + delta));
+            document.getElementById('countDisplay').textContent = playerCount;
+            document.getElementById('btnMinus').disabled = (playerCount <= 2);
+            document.getElementById('btnPlus').disabled = (playerCount >= 10);
+            renderNameInputs();
+        }
+
+        function goToGame() {
+            playerNames = [];
+            for (let i = 0; i < playerCount; i++) {
+                const val = document.getElementById(`name-${i}`).value.trim();
+                playerNames.push(val || `玩家 ${i+1}`);
+            }
+            buildGameGrid();
+            document.getElementById('screenSetup').classList.remove('active');
+            document.getElementById('screenGame').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function buildGameGrid() {
+            const grid = document.getElementById('playersGrid');
+            grid.innerHTML = '';
+            playerNames.forEach((name, i) => {
+                grid.innerHTML += `
+                    <div class="player-card" id="card-${i}">
+                        <div style="position:absolute; right:12px; top:12px; font-family:'Orbitron'; font-size:10px; color:var(--muted);">${i+1}</div>
+                        <div style="font-size:14px; font-weight:700;">${name}</div>
+                        <input class="score-input" id="score-${i}" type="number" placeholder="點數" oninput="checkStyle(${i})">
+                    </div>`;
+            });
+        }
+
+        function checkStyle(i) {
+            const val = parseInt(document.getElementById(`score-${i}`).value);
+            document.getElementById(`card-${i}`).classList.toggle('over50', val > 50);
+        }
+
+        function calculate() {
+            const players = [];
+            for (let i = 0; i < playerCount; i++) {
+                const val = document.getElementById(`score-${i}`).value;
+                if (val === "") { 
+                     const err = document.getElementById('errorMsg');
+                    err.style.display = 'block';
+                    err.textContent = "請填寫所有玩家的點數";
+                    return; 
+                 }
+                players.push({ index: i, name: playerNames[i], score: parseInt(val) });
+            }
+            const sorted = [...players].sort((a, b) => a.score - b.score);
+            const winner = sorted[0];
+            const isSeven = document.getElementById('checkSeven').checked;
+            if (isSeven && winner.score !== 0) {
+                const err = document.getElementById('errorMsg');
+                err.style.display = 'block';
+                err.textContent = "⚠️ 贏家點數不為 0，無法判定為尾之七";
+                return;
+            }
+            document.getElementById('errorMsg').style.display = 'none';
+            document.querySelectorAll('.player-card').forEach(c => c.classList.remove('winner'));
+            document.getElementById(`card-${winner.index}`).classList.add('winner');
+            const isDetach = !isSeven && winner.score === 0;
+            let multiplier = (isSeven ? 7 : (isDetach ? 2 : 1));
+            let typeLabel = (isSeven ? "尾之七" : (isDetach ? "脫手" : "普通"));
+            let tagColor = (isSeven ? "var(--accent)" : (isDetach ? "var(--accent2)" : "var(--muted)"));
+            let total = 0;
+            let html = '';
+            for (let i = 1; i < sorted.length; i++) {
+                const p = sorted[i];
+                const base = i * 10;
+                const over50 = p.score > 50;
+                const final = base * multiplier * (over50 ? 2 : 1);
+                total += final;
+                html += `
+                    <div class="payment-row">
+                        <div>
+                            <div style="font-size:14px; font-weight:700;">${p.name}</div>
+                            <div style="font-size:10px; color:var(--muted)">第 ${i+1} 名 / ${p.score} 點</div>
+                        </div>
+                        <div>
+                            ${over50 ? '<span class="pay-tag" style="color:var(--red); border-color:var(--red)">破50 (×2)</span>' : ''}
+                            <span class="pay-tag" style="color:${tagColor}; border-color:${tagColor}">${typeLabel} (×${multiplier})</span>
+                        </div>
+                        <div class="pay-amount">${final}</div>
+                    </div>`;
+            }
+            document.getElementById('resultSummary').innerHTML = `
+                <div style="font-size:11px; color:var(--muted); letter-spacing:2px;">ROUND WINNER</div>
+                <div style="font-size:28px; font-weight:900; color:var(--accent); margin: 5px 0;">${winner.name}</div>
+                <div style="display:inline-block; padding: 4px 12px; background:var(--surface); border-radius:20px; font-size:12px;">
+                    贏法判定：<span style="color:var(--accent); font-weight:700;">${typeLabel} (×${multiplier})</span>
+                </div>`;
+            document.getElementById('paymentTable').innerHTML = html + `
+                <div class="total-row">
+                    <span style="font-size:14px; font-weight:700;">贏家總合收入</span>
+                    <span style="font-family:'Orbitron'; font-size:24px; font-weight:900; color:var(--accent)">$${total}</span>
+                </div>`;
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetRound() {
+            document.getElementById('checkSeven').checked = false;
+            document.getElementById('results').style.display = 'none';
+            document.querySelectorAll('.player-card').forEach(c => c.classList.remove('winner', 'over50'));
+            playerNames.forEach((_, i) => {
+                const input = document.getElementById(`score-${i}`);
+                if(input) input.value = '';
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goBack() {
+            document.getElementById('screenGame').classList.remove('active');
+            document.getElementById('screenSetup').classList.add('active');
+            document.getElementById('results').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
